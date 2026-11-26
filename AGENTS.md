@@ -68,6 +68,11 @@ and move superseded facts to `agent_notes/history.md`.
 - The user builds everything but the CV with
   `targets::tar_make(!starts_with("cv_"))`. `tar_option_set()` has
   `error = "continue"` and `workspace_on_error = TRUE`.
+- **When the user means to start a new run, suggest bumping `run_tag`** (the
+  `tar_target(run_tag, ...)` in `_targets.R`, as the run's date, YYYYMMDD), and
+  offer to make the edit or leave it to them. Otherwise the run overwrites the
+  previous run's plot and validation folders. It does not refit; the fit image,
+  rasters, cubes and draws are undated and overwritten either way.
 - Costs: `model_fit` 9–12 h (40 chains, 2000 warm-up + 1000 samples, 8 cores);
   fit image ~6.75 GB; `expert_offset_maps` ~30 min.
 - `resids_and_rhats` and `coef_draws` run in fresh R processes, because
