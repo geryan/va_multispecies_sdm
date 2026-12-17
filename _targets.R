@@ -917,9 +917,9 @@ list(
     )
   ),
 
-  # countries for the country atlas and country rasters: the 47 WHO African
-  # Region member states plus Djibouti, Somalia and Sudan (WHO Eastern
-  # Mediterranean Region, malarious and inside the prediction area)
+  # countries for the country atlas and country rasters: every country in
+  # Africa (the 54 UN member states and Western Sahara; until 2026-12-08 the
+  # 47 WHO African Region member states plus Djibouti, Somalia and Sudan)
   tar_target(
     atlas_countries,
     atlas_country_list()
@@ -1141,7 +1141,8 @@ list(
 
  tar_target(
    raw_data_file,
-   "data/tabular/va.data_20260616.csv",
+   #"data/tabular/va.data_20260616.csv",
+   "data/tabular/va.data_20261116.csv",
    format = "file"
  ),
 
@@ -1899,7 +1900,7 @@ list(
  # stops there.
  tar_target(
    run_tag,
-   "20261014"
+   "20261208"
  ),
 
  # the heavy artefacts are overwritten each run, so these stems carry no date
@@ -2027,12 +2028,50 @@ list(
    )
  ),
 
+ # the maps, and the rasters written out with them (map_rasters,
+ # country_rasters), set the area north of the Sahara to zero for every
+ # species without presence records there, found from the data each run (on
+ # the 2026-11-22 fit, all but pharoensis and ziemanni). "North of the Sahara"
+ # is the cells over half in three One Earth bioregions: South Mediterranean,
+ # Northern Sahara and Red Seas. Not zeroed: pred_p / pred_lambda / pred_cv
+ # (so thresholds, dominant species and the RGB map), the raw prediction
+ # rasters and the abundance cubes
+ tar_terra_rast(
+   north_of_sahara,
+   make_north_of_sahara(
+     bioregion_layers = bioregion_layers,
+     template = pred_p
+   )
+ ),
+
+ tar_target(
+   north_of_sahara_species,
+   find_north_of_sahara_species(
+     model_data_spatial = model_data_spatial_cx,
+     north = north_of_sahara
+   )
+ ),
+
+ tar_terra_rast(
+   pred_p_map,
+   zero_north_of_sahara(
+     pred_p,
+     north = north_of_sahara,
+     keep = north_of_sahara_species$species
+   )
+ ),
+
+ # map colours (since 2026-12-08): the Iris series (idpalette), colscheme
+ # "iris", the distplot() default: Violet for probability, on a square-root
+ # scale (sqrt_scale = TRUE); Periwinkle for abundance and Mulberry for CV,
+ # both capped linear. Zero in the paper colour, a thin ink land outline
  tar_target(
    plot_pred_p,
    make_distribution_plots(
-     pred_dist = pred_p,
+     pred_dist = pred_p_map,
      model_data_spatial_cx,
-     plot_dir = plot_dir
+     plot_dir = plot_dir,
+     sqrt_scale = TRUE
    )
  ),
 
@@ -2046,13 +2085,21 @@ list(
    )
  ),
 
+ tar_terra_rast(
+   pred_lambda_map,
+   zero_north_of_sahara(
+     pred_lambda,
+     north = north_of_sahara,
+     keep = north_of_sahara_species$species
+   )
+ ),
+
  tar_target(
    plot_pred_lambda,
    make_distribution_plots(
-     pred_lambda,
+     pred_lambda_map,
      model_data_spatial_cx,
      plot_dir = plot_dir,
-     colscheme = "orchid",
      distpoints = FALSE,
      guide = "abundance",
      prefix = "lambda"
@@ -2070,13 +2117,36 @@ list(
    )
  ),
 
+ tar_terra_rast(
+   pred_cv_map,
+   zero_north_of_sahara(
+     pred_cv,
+     north = north_of_sahara,
+     keep = north_of_sahara_species$species
+   )
+ ),
+
+ # the rasters the maps are drawn from, as GeoTIFFs: vector_atlas_abundance.tif,
+ # vector_atlas_distribution.tif and vector_atlas_cv.tif (one band per species)
+ # in outputs/rasters/africa.
+ # Expert ranges (incl. coluzzii's) and north-of-Sahara zeros as on the maps
+ tar_target(
+   map_rasters,
+   write_map_rasters(
+     abundance = pred_lambda_map,
+     distribution = pred_p_map,
+     cv = pred_cv_map,
+     outputdir = "outputs/rasters/africa"
+   ),
+   format = "file"
+ ),
+
  tar_target(
    plot_pred_cv,
    make_distribution_plots(
-     pred_cv,
+     pred_cv_map,
      model_data_spatial_cx,
      plot_dir = plot_dir,
-     colscheme =  "brick",
      distpoints = FALSE,
      guide = "cv",
      prefix = "cv"
@@ -2091,24 +2161,23 @@ list(
    plot_pred_panels,
    c(
      make_distribution_panels(
-       pred_dist = pred_p,
+       pred_dist = pred_p_map,
        model_data_spatial_cx,
        plot_dir = plot_dir,
-       guide = "prob"
+       guide = "prob",
+       sqrt_scale = TRUE
      ),
      make_distribution_panels(
-       pred_lambda,
+       pred_lambda_map,
        model_data_spatial_cx,
        plot_dir = plot_dir,
-       colscheme = "orchid",
        guide = "abundance",
        prefix = "lambda"
      ),
      make_distribution_panels(
-       pred_cv,
+       pred_cv_map,
        model_data_spatial_cx,
        plot_dir = plot_dir,
-       colscheme = "brick",
        guide = "cv",
        prefix = "cv"
      )
@@ -2125,21 +2194,20 @@ list(
    plot_pred_panels_featured,
    c(
      make_distribution_panels_featured(
-       pred_dist = pred_p,
+       pred_dist = pred_p_map,
        plot_dir = plot_dir,
-       guide = "prob"
+       guide = "prob",
+       sqrt_scale = TRUE
      ),
      make_distribution_panels_featured(
-       pred_lambda,
+       pred_lambda_map,
        plot_dir = plot_dir,
-       colscheme = "orchid",
        guide = "abundance",
        prefix = "lambda"
      ),
      make_distribution_panels_featured(
-       pred_cv,
+       pred_cv_map,
        plot_dir = plot_dir,
-       colscheme = "brick",
        guide = "cv",
        prefix = "cv"
      )
@@ -2156,25 +2224,24 @@ list(
    plot_pred_panels_featured_portrait,
    c(
      make_distribution_panels_featured(
-       pred_dist = pred_p,
+       pred_dist = pred_p_map,
        plot_dir = plot_dir,
        guide = "prob",
+       sqrt_scale = TRUE,
        featured_per_row = 2,
        suffix = "featured_portrait"
      ),
      make_distribution_panels_featured(
-       pred_lambda,
+       pred_lambda_map,
        plot_dir = plot_dir,
-       colscheme = "orchid",
        guide = "abundance",
        prefix = "lambda",
        featured_per_row = 2,
        suffix = "featured_portrait"
      ),
      make_distribution_panels_featured(
-       pred_cv,
+       pred_cv_map,
        plot_dir = plot_dir,
-       colscheme = "brick",
        guide = "cv",
        prefix = "cv",
        featured_per_row = 2,
@@ -2190,7 +2257,7 @@ list(
  tar_target(
    plot_pred_panel_main_vectors,
    make_distribution_panels_featured(
-     pred_dist = pred_p[[c(
+     pred_dist = pred_p_map[[c(
        "arabiensis",
        "coluzzii",
        "funestus",
@@ -2198,6 +2265,7 @@ list(
      )]],
      plot_dir = plot_dir,
      guide = "prob",
+     sqrt_scale = TRUE,
      featured_per_row = 2,
      suffix = "main_vectors"
    ),
@@ -2225,11 +2293,21 @@ list(
    )
  ),
 
+ # zero north of the Sahara for the maps, as pred_p_map
+ tar_terra_rast(
+   pred_binary_map,
+   zero_north_of_sahara(
+     pred_binary,
+     north = north_of_sahara,
+     keep = north_of_sahara_species$species
+   )
+ ),
+
  # binary_<species>.png per species, and binary_thresholds_maxsss.csv
  tar_target(
    plot_pred_binary,
    make_binary_range_plots(
-     pred_binary = pred_binary,
+     pred_binary = pred_binary_map,
      thresholds = thresholds_maxsss,
      plot_dir = plot_dir
    ),
@@ -2242,9 +2320,9 @@ list(
    plot_pred_panels_binary,
    c(
      make_distribution_panels_featured(
-       pred_dist = pred_binary,
+       pred_dist = pred_binary_map,
        plots = binaryplotlist(
-         pred_binary,
+         pred_binary_map,
          thresholds_maxsss,
          subtitle = "short"
        ),
@@ -2252,9 +2330,9 @@ list(
        prefix = "binary"
      ),
      make_distribution_panels_featured(
-       pred_dist = pred_binary,
+       pred_dist = pred_binary_map,
        plots = binaryplotlist(
-         pred_binary,
+         pred_binary_map,
          thresholds_maxsss,
          subtitle = "short"
        ),
@@ -2462,9 +2540,9 @@ list(
  tar_target(
    species_atlas_pages,
    render_species_atlas_pages(
-     abundance = pred_lambda,
-     distribution = pred_p,
-     cv = pred_cv,
+     abundance = pred_lambda_map,
+     distribution = pred_p_map,
+     cv = pred_cv_map,
      model_data_spatial = model_data_spatial_cx,
      outdir = file.path(
        plot_dir,
@@ -2482,14 +2560,10 @@ list(
      pages = species_atlas_pages,
      file = file.path(
        plot_dir,
-       "species_atlas.pdf"
+       "vector_atlas_species_atlas.pdf"
      ),
      type = "species",
-     title = "Predicted distribution and abundance of Anopheles species in Africa",
-     subtitle = sprintf(
-       "Reparameterised multispecies model, contradicted inferred zeros removed, run %s",
-       run_tag
-     )
+     title = "Predicted distribution and abundance of Anopheles species in Africa"
    ),
    format = "file"
  ),
@@ -2511,15 +2585,16 @@ list(
 
  # country rasters: abundance, distribution and CV (one band per species) and
  # travel time from research facilities (minutes, ~1 km), cropped to each
- # country in outputs/rasters/countries/<ISO3>/. One branch per country
+ # country in outputs/rasters/countries/<ISO3>/vector_atlas_*.tif. One branch
+ # per country
  tar_target(
    country_rasters,
    write_country_rasters(
      iso3 = atlas_country_iso3,
      boundaries = atlas_country_boundaries,
-     abundance = pred_lambda,
-     distribution = pred_p,
-     cv = pred_cv,
+     abundance = pred_lambda_map,
+     distribution = pred_p_map,
+     cv = pred_cv_map,
      traveltime = bias_tt_raw,
      outputdir = "outputs/rasters/countries"
    ),
@@ -2557,14 +2632,10 @@ list(
      pages = country_pages,
      file = file.path(
        plot_dir,
-       "country_atlas.pdf"
+       "vector_atlas_country_atlas.pdf"
      ),
      type = "country",
      title = "Predicted distribution and abundance of Anopheles species, by country",
-     subtitle = sprintf(
-       "Reparameterised multispecies model, contradicted inferred zeros removed, run %s",
-       run_tag
-     ),
      countries = atlas_countries,
      continental_pages = species_atlas_pages,
      continental_traveltime = traveltime_page
@@ -2574,8 +2645,8 @@ list(
 
  # an atlas of its own for each country -- that country's pages, with a
  # contents page listing its species -- as
- # <plot_dir>/country_atlases/<ISO3>_<Country>.pdf. One branch per
- # country
+ # <plot_dir>/country_atlases/vector_atlas_<ISO3>_<Country>.pdf. One branch
+ # per country
  tar_target(
    country_atlas_pdfs,
    make_single_country_atlas(
@@ -2585,13 +2656,21 @@ list(
      outputdir = file.path(
        plot_dir,
        "country_atlases"
-     ),
-     subtitle = sprintf(
-       "Reparameterised multispecies model, contradicted inferred zeros removed, run %s",
-       run_tag
      )
    ),
    pattern = map(country_pages, atlas_country_iso3),
+   format = "file"
+ ),
+
+ # a short README for the data release (Figshare): what is in each folder,
+ # for navigation. Written to outputs/README.txt; the user copies it into the
+ # release folder, whose layout it describes
+ tar_target(
+   data_readme,
+   write_data_readme(
+     map_files = map_rasters,
+     file = "outputs/README.txt"
+   ),
    format = "file"
  ),
 

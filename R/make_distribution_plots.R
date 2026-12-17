@@ -14,12 +14,14 @@ make_distribution_plots <- function(
     model_data_spatial,
     plot_dir = "outputs/figures/distribution_plots/",
     colp = "cadetblue2",
-    cola = "yellow",
-    colscheme = "va",
+    # mid grey, not yellow: yellow vanishes on the Iris paper colour
+    cola = "#8C8C8C",
+    colscheme = "iris",
     distpoints = TRUE,
     guide = c("prob", "none", "abundance", "cv"),
     prefix = "distribution",
-    log_scale = FALSE
+    log_scale = FALSE,
+    sqrt_scale = FALSE
 ) {
 
   guide = match.arg(guide)
@@ -28,7 +30,8 @@ make_distribution_plots <- function(
     pred_dist,
     colscheme = colscheme,
     guide = guide,
-    log_scale = log_scale
+    log_scale = log_scale,
+    sqrt_scale = sqrt_scale
   )
 
   saveplotlist(

@@ -68,6 +68,11 @@ and move superseded facts to `agent_notes/history.md`.
 - The user builds everything but the CV with
   `targets::tar_make(!starts_with("cv_"))`. `tar_option_set()` has
   `error = "continue"` and `workspace_on_error = TRUE`.
+- **When the user means to start a new run, suggest bumping `run_tag`** (the
+  `tar_target(run_tag, ...)` in `_targets.R`, as the run's date, YYYYMMDD), and
+  offer to make the edit or leave it to them. Otherwise the run overwrites the
+  previous run's plot and validation folders. It does not refit; the fit image,
+  rasters, cubes and draws are undated and overwritten either way.
 - Costs: `model_fit` 9–12 h (40 chains, 2000 warm-up + 1000 samples, 8 cores);
   fit image ~6.75 GB; `expert_offset_maps` ~30 min.
 - `resids_and_rhats` and `coef_draws` run in fresh R processes, because
@@ -94,9 +99,10 @@ and move superseded facts to `agent_notes/history.md`.
    `resids_and_rhats`, `preds`, `coef_draws`.
 4. **Maps** (`agent_notes/maps.md`): `pred_p`, `pred_lambda`, `pred_cv` (scaled by the
    expert offset and 1 − bare), thresholds and binary ranges, dominant species,
-   `abundance_cubes`.
+   `abundance_cubes`. The maps draw `pred_*_map`: zero north of the Sahara for
+   species without presences there. Colours: Iris (`agent_notes/outputs.md`).
 5. **Figures and atlases** (`agent_notes/outputs.md`): maps and panels, response curves,
-   bioregion multipliers, the species atlas, 50 country atlases, and the data
+   bioregion multipliers, the species atlas, 55 country atlases, and the data
    summary tables.
 
 ## The model
@@ -119,46 +125,78 @@ and move superseded facts to `agent_notes/history.md`.
 
 ## Outputs
 
-Fit image `outputs/images/model_fit.RData`; rasters
-`outputs/rasters/multispecies_pp{,_p,_p_cv}.tif`; cubes
+Fit image `outputs/images/model_fit.RData`; raw rasters
+`outputs/rasters/multispecies_pp{,_p,_p_cv}.tif`; the rasters as mapped
+(expert ranges, north of the Sahara zeroed) `outputs/rasters/africa/` and
+`outputs/rasters/countries/<ISO3>/`, named `vector_atlas_*.tif`; release
+README `outputs/README.txt`; cubes
 `outputs/rasters/abundance_cubes_masked/`; maps and atlases
 `outputs/figures/distribution_plots/distn_<run_tag>/`; validation
 `outputs/figures/validation/<run_tag>/`; draws `outputs/draws/coef_draws.rds`.
-`run_tag` is still `20261014`, so each refit overwrites those folders.
+`run_tag` is `20261208` (the Iris maps of the 2026-11-22 fit; there is no
+validation folder for it); bump it at the next refit.
 
-## State (2026-11-26)
+## State (2026-12-09)
 
 - **Current fit:** 2026-11-22 (9.1 h), after the user's filter dropping coluzzii
   records from sources 2676 and 1001743. Classic R-hat max 1.088, none over 1.1,
   84 over 1.05.
-- **Everything is built**, including the coluzzii expert map and all below it
-  (2026-11-23), except `africa_exdet_br`, which fails now and then with a terra
-  bug (`agent_notes/outputs.md`).
+- **Maps in Iris** (2026-12-08): the map, panel and atlas targets were rebuilt
+  on the 2026-11-22 fit into `distn_20261208` with
+  `tar_make(names = ..., shortcut = TRUE)`, with no refit
+  (`agent_notes/outputs.md`). Probability on a square-root scale, abundance and
+  CV capped linear, north of the Sahara zeroed (`agent_notes/maps.md`).
+- **Data release** (2026-12-09): the country atlases cover all 55 countries;
+  the rasters as mapped (`map_rasters`, `country_rasters`) and the atlas PDFs
+  carry a `vector_atlas_` prefix; `data_readme` writes `outputs/README.txt`.
+  The user uploads them to Melbourne Figshare by hand, in their own layout
+  (`agent_notes/outputs.md`, "Paths").
+- `africa_exdet_br` fails now and then with a terra bug
+  (`agent_notes/outputs.md`).
 - The manuscript data paragraph was redone with the current numbers on
   2026-11-24 (the 2026-11-20 ones predated the coluzzii filter):
   `agent_notes/data.md`.
-- **New raw data, not in the pipeline yet:** `va.data_20261116.csv` (replaces
-  `va.data_20260616.csv`, which `raw_data_file` still points to) and
-  `va.new.COMBINED_20261103.csv` (extra records). `extras/check_source_ids.R`
-  lists their source and duplicate-row problems for the data team
-  (`agent_notes/data.md`).
-- **All committed** and merged to `main` (PR #55, 2026-11-26).
+- **New raw data:** `raw_data_file` now points at `va.data_20261116.csv`
+  (replacing `va.data_20260616.csv`; the user's change, uncommitted), so
+  everything from `raw_data` down is outdated and the next plain `tar_make()`
+  refits on it. `va.new.COMBINED_20261103.csv` (extra records) is not in the
+  pipeline yet. `extras/check_source_ids.R` lists their source and
+  duplicate-row problems for the data team (`agent_notes/data.md`).
+- **Git:** PR #55 merged to `main` on 2026-11-26. Since then, work on branch
+  `explore_better_count_preds` (count options, colour families, the raw data
+  switch, the Iris wiring, the north-of-Sahara zeroing, the 55 countries, the
+  `vector_atlas_` names, the README) is partly uncommitted.
 
 ## Open items
 
 The user's decisions:
-- The count model (analysed 2026-11-25, to be returned to): positive counts are
-  badly under-predicted. Mainly, NB1 makes catches too rare (3% predicted
-  against 13% observed), and no term absorbs the source or duration variation.
-  Evidence and options: `extras/count_misfit/README.md`.
+- The count model (analysed 2026-11-25; parked 2026-12-04, to follow up):
+  positive counts are badly under-predicted. Mainly, NB1 makes catches too
+  rare (3% predicted against 13% observed), and no term absorbs the source or
+  duration variation. Evidence and options: `extras/count_misfit/README.md`.
+  Options fitted and compared (2026-11-26 to 28, branch
+  `explore_better_count_preds`): `agent_notes/count_options.md`. Two hurdle
+  fits remain, M4 and M1b_M4; the choice depends on how much weight the
+  inferred zeros get. On single HLC collections both predict 7–13 times the
+  observed catch (`agent_notes/count_followup.md`). The user's call, pending:
+  fit proposal A (method, duration and source terms on the hurdle's catch
+  size) at reduced length, on M4 and perhaps M1b_M4. Steps and caveats: that
+  note's "To follow up".
 - The offset-strength model: κ collapsed to ~0 and LOO preferred it, but it
   mixes badly and the ranges spread (`agent_notes/os_model.md`).
 - Counts under the "other" sampling method (larvae and 7 trap types) are kept
   only as presence-absence; the user thinks they should be counts. Don't
   change this unprompted (`agent_notes/data.md`).
 - Which side targets to drop (`agent_notes/outputs.md`).
-- The atlas cover: the working subtitle, and *Anopheles* is not italic in the
-  titles.
+- The atlas covers: *Anopheles* is not italic in the titles. (No subtitle on
+  any cover: the user's call, 2026-12-08.)
+- Map colours: Iris is in the pipeline (2026-12-08). Still open: whether
+  the dominant-species and RGB maps are also zeroed north of the Sahara; the
+  portrait panels and idpalette prompt in `extras/colour_schemes/brand/` are
+  superseded by the pipeline's.
+- The sampling-method effects plot and Word table (2026-12-04) are in
+  `extras/sampling_method_effects/`, ready to move into the pipeline. The
+  steps and example targets are in `agent_notes/outputs.md`.
 - `distplot()` default `maxcell = Inf` (the continental PNGs are thinned).
 - Whether to swap in the fresh-process `preds`; whether to file the greta
   memory issue (`outputs/greta_issue/`).
@@ -187,6 +225,8 @@ Known issues, not fixed:
 | `outputs.md` | figures, atlases, output paths, side targets, disk clean-up, the country extracts |
 | `pipeline.md` | the refit cascade, memory and fresh processes, laptop vs Spartan, validating edits, the checks in `extras/` |
 | `os_model.md` | the offset-strength alternative model and its results |
+| `count_options.md` | the count-model options (NB2, hurdle, inferred-zero treatments): fits, comparison, the M4 / M1b_M4 choice; run log in `count_options_progress.md` |
+| `count_followup.md` | after the count options: residual maps of M4 and M1b_M4, the inferred-zero audit, catch per HLC, proposed alternatives (size terms for the hurdle; inferred zeros by class) |
 | `history.md` | what changed when, old names (scripts in `extras/` use them), past fits |
 
 `nigeria_environmental_space/` and `uganda_environmental_space/` are covariate

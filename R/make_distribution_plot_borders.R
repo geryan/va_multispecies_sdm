@@ -12,7 +12,7 @@
 #' @param species name of the layer to map
 #' @param boundaries SpatVector of countries, e.g. `atlas_country_boundaries`
 #' @param plot_dir directory to write to
-#' @param colscheme,guide,log_scale,maxcell passed to `distplot()`
+#' @param colscheme,guide,log_scale,sqrt_scale,maxcell passed to `distplot()`
 #' @param border_col,border_lwd colour and width (mm) of the borders
 #' @param prefix start of the file name
 #' @return path of the PNG written
@@ -23,9 +23,10 @@ make_distribution_plot_borders <- function(
     species,
     boundaries,
     plot_dir = "outputs/figures/distribution_plots/",
-    colscheme = "va",
+    colscheme = "iris",
     guide = "prob",
     log_scale = FALSE,
+    sqrt_scale = FALSE,
     maxcell = 5e5,
     border_col = "grey20",
     border_lwd = 0.15,
@@ -43,6 +44,7 @@ make_distribution_plot_borders <- function(
     colscheme = colscheme,
     guide = guide,
     log_scale = log_scale,
+    sqrt_scale = sqrt_scale,
     maxcell = maxcell
   ) +
     tidyterra::geom_spatvector(

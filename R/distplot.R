@@ -1,7 +1,14 @@
+# One species' map. colscheme "iris" (the default since 2026-12-08) takes the
+# Iris ramp for the guide (iris_ramp(): Violet for probability, Periwinkle for
+# abundance, Mulberry for CV), with zero in the paper colour, and draws the
+# outline of the land (`land`; NULL draws it from the layer's non-NA cells, NA
+# draws none) in the ink. `sqrt_scale` puts probability on a square-root scale,
+# with 0.01 in the legend on a taller bar.
 distplot <- function(
     rst,
     sp,
     colscheme = c(
+      "iris",
       "va",
       "mako",
       "rb",
@@ -20,6 +27,8 @@ distplot <- function(
     limits = NULL,
     log_scale = FALSE,
     log_floor = 1e-3,
+    sqrt_scale = FALSE,
+    land = NULL,
     maxcell = 5e5
 ){
 
@@ -44,6 +53,17 @@ distplot <- function(
       ),
       cv = c(0, 1)
     )
+  }
+
+  if (sqrt_scale) {
+
+    if (guide != "prob" || log_scale) {
+      stop(
+        "distplot(): sqrt_scale is only for guide = \"prob\", without log_scale",
+        call. = FALSE
+      )
+    }
+
   }
 
   if (log_scale) {
@@ -133,8 +153,36 @@ distplot <- function(
 
   }
 
+  # square root stretches the low end, where most cells are: 0.01 is a tenth
+  # of the way up the bar
+  if (sqrt_scale) {
+
+    breaks <- c(0, 0.01, 0.1, 0.25, 0.5, 1)
+
+    scale_args <- c(
+      scale_args,
+      list(
+        transform = "sqrt",
+        breaks = breaks[breaks >= limits[1] & breaks <= limits[2]],
+        labels = function(x){
+          as.character(signif(x, 2))
+        }
+      )
+    )
+
+  }
+
   fill_scale <- switch(
     colscheme,
+    iris = do.call(
+      scale_id_continuous,
+      c(
+        list(
+          cols = iris_ramp(guide)
+        ),
+        scale_args
+      )
+    ),
     va = do.call(
       scale_fill_gradient,
       c(
@@ -216,6 +264,38 @@ distplot <- function(
   )
 
   p <- p + fill_scale
+
+  if (colscheme == "iris") {
+
+    if (is.null(land)) {
+      land <- land_outline(r)
+    }
+
+    if (inherits(land, "SpatVector")) {
+      p <- p +
+        tidyterra::geom_spatvector(
+          data = land,
+          fill = NA,
+          colour = utils::tail(
+            iris_ramp(guide),
+            1
+          ),
+          linewidth = 0.12
+        )
+    }
+
+  }
+
+  # a taller colour bar (~3.75 cm; a bar is 5 keys long), so 0.01 clears 0
+  if (sqrt_scale) {
+    p <- p +
+      theme(
+        legend.key.height = unit(
+          0.75,
+          "cm"
+        )
+      )
+  }
 
   p <- switch(
     guide,

@@ -23,6 +23,33 @@ maps, thresholds, dominant species or the abundance cubes.
   the category ID column is `value`, not `ID`: index `levels()` by position.
 - RGB composition of the main vectors (`rel_abund_rgb`): red arabiensis, green
   gambiae + coluzzii, blue funestus.
+- **North of the Sahara is zero on the maps** (2026-12-08, the user's call),
+  for every species without presence records there; on the 2026-11-22 fit
+  all but pharoensis (180 records, Egypt) and ziemanni (22, Morocco).
+  - The area (`north_of_sahara`, `make_north_of_sahara()`): 10 km cells over
+    half in three One Earth bioregions, South Mediterranean Mixed Woodlands &
+    Forests, Northern Sahara Deserts, Savannas, & Marshes, and Red Seas,
+    Arabian Deserts & Salt Marshes (64,698 cells). The southern Sahara is not
+    in it: arabiensis has presences there.
+  - The species kept (`north_of_sahara_species`,
+    `find_north_of_sahara_species()`) are found from `model_data_spatial_cx`
+    at each run: presence-absence or count records with presence 1, and
+    presence-only records.
+  - Applied by `zero_north_of_sahara()` to `pred_p_map`, `pred_lambda_map`,
+    `pred_cv_map` and `pred_binary_map`, which feed the plot targets, the
+    species atlas and the rasters handed out (the user's request,
+    2026-12-08: "rasters saved out ... using the same data as plotted in the
+    maps"): `map_rasters` (`write_map_rasters()`:
+    `outputs/rasters/africa/vector_atlas_{abundance,distribution,cv}.tif`,
+    one band per species) and `country_rasters` (so the country pages too).
+    Not zeroed:
+    `pred_p` / `pred_lambda` / `pred_cv` themselves, and so the thresholds,
+    dominant species and RGB map; the raw `multispecies_pp*.tif`; the
+    abundance cubes.
+  - Not applied (offered, not decided): the dominant-species maps and
+    `rel_abund_rgb`.
+  - Before zeroing, the largest value north of the Sahara was 0.0044 for
+    funestus and 0.012 for arabiensis (probability).
 
 ## Abundance cubes (`abundance_cubes`)
 
@@ -35,7 +62,9 @@ maps, thresholds, dominant species or the abundance cubes.
 - Country crops: `extras/crop_abundance_cubes_to_countries.R` (the user's,
   untracked) was run 2026-11-11 for MOZ and AGO →
   `outputs/rasters/countries/<ISO3>/abundance_cubes/` (18 cubes each) plus a
-  hand-made `abundance_cubes.zip`. One-off copies: a refit won't update them.
+  hand-made `abundance_cubes.zip`. They predated the 2026-11-22 fit and were
+  deleted at the user's request on 2026-12-09; the script remains, to rerun
+  if country cubes are wanted again (it reads the stored `abundance_cubes`).
 
 ## Expert range maps
 

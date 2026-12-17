@@ -1,8 +1,8 @@
 #' Binary range maps, one ggplot per species
 #'
-#' Predicted present in navy and absent in light grey, the two ends of the
-#' "va" scale the distribution maps use, with the maxSSS threshold in the
-#' subtitle. Used for the per-species files (make_binary_range_plots()) and,
+#' Predicted present in Iris Violet's 75% stop (#462D7C) and absent in the
+#' Iris paper (#F5E2C4), with the outline of the land in the ink, as on the
+#' probability maps, and the maxSSS threshold in the subtitle. Used for the per-species files (make_binary_range_plots()) and,
 #' via its `plots` argument, the featured panels
 #' (make_distribution_panels_featured()).
 #'
@@ -20,6 +20,10 @@ binaryplotlist <- function(
 ){
 
   subtitle <- match.arg(subtitle)
+
+  ramp <- iris_ramp("prob")
+
+  land <- land_outline(pred_binary)
 
   sapply(
     X = names(pred_binary),
@@ -57,13 +61,19 @@ binaryplotlist <- function(
         ) +
         scale_fill_manual(
           values = c(
-            Absent = grey(0.9),
-            Present = "navy"
+            Absent = ramp[1],
+            Present = ramp[19]
           ),
           na.value = "transparent",
           na.translate = FALSE,
           drop = FALSE,
           name = "Predicted\nrange"
+        ) +
+        tidyterra::geom_spatvector(
+          data = land,
+          fill = NA,
+          colour = utils::tail(ramp, 1),
+          linewidth = 0.12
         ) +
         theme_void() +
         labs(

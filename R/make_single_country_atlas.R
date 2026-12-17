@@ -3,14 +3,16 @@
 #' Binds one country's pages from make_country_pages() into an atlas of their
 #' own with make_atlas_pdf(): a title page naming the country, contents
 #' listing its species, then the four maps per species and travel time, on
-#' the country's colour scales. Written as `<outputdir>/<ISO3>_<Country>.pdf`,
-#' with the name made file-safe (Côte d'Ivoire -> CIV_Cote_d_Ivoire.pdf).
+#' the country's colour scales. Written as
+#' `<outputdir>/<prefix><ISO3>_<Country>.pdf`, with the name made file-safe
+#' (Côte d'Ivoire -> vector_atlas_CIV_Cote_d_Ivoire.pdf).
 #'
 #' @param pages the country's page paths, from make_country_pages()
 #' @param iso3 three-letter country code
 #' @param countries tibble with `iso3` and `country`
 #' @param outputdir directory to write to
 #' @param subtitle for the title page
+#' @param prefix put before the file name (the user's request, 2026-12-09)
 #' @return path of the atlas written
 #' @author geryan
 #' @export
@@ -19,7 +21,8 @@ make_single_country_atlas <- function(
     iso3,
     countries,
     outputdir,
-    subtitle = NULL
+    subtitle = NULL,
+    prefix = "vector_atlas_"
 ){
 
   country <- countries$country[countries$iso3 == iso3]
@@ -68,7 +71,8 @@ make_single_country_atlas <- function(
     file = file.path(
       outputdir,
       sprintf(
-        "%s_%s.pdf",
+        "%s%s_%s.pdf",
+        prefix,
         iso3,
         file_name
       )

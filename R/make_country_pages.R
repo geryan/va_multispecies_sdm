@@ -42,16 +42,28 @@ make_country_pages <- function(
     height = 7
 ){
 
-  files <- stats::setNames(
-    country_files,
-    tools::file_path_sans_ext(basename(country_files))
-  )
-
   needed <- c(
     "abundance",
     "distribution",
     "cv",
     "traveltime"
+  )
+
+  # the file names may carry a prefix (write_country_rasters(prefix = )):
+  # name each file by the layer its name ends in
+  stems <- tools::file_path_sans_ext(basename(country_files))
+
+  files <- stats::setNames(
+    country_files,
+    sub(
+      pattern = paste0(
+        "^.*(",
+        paste(needed, collapse = "|"),
+        ")$"
+      ),
+      replacement = "\\1",
+      x = stems
+    )
   )
 
   if (!all(needed %in% names(files))) {
