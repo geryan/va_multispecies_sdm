@@ -11,6 +11,7 @@
 distplotlist <- function(
     pred_dist,
     colscheme =  c(
+      "iris",
       "va",
       "mako",
       "rb",
@@ -26,7 +27,8 @@ distplotlist <- function(
       "abundance",
       "cv"
     ),
-    log_scale = FALSE
+    log_scale = FALSE,
+    sqrt_scale = FALSE
   ) {
 
   colscheme <- match.arg(colscheme)
@@ -46,6 +48,13 @@ distplotlist <- function(
     cv = c(0, 1)
   )
 
+  # the land outline of the Iris maps, drawn once for every species
+  land <- if (colscheme == "iris") {
+    land_outline(pred_dist)
+  } else {
+    NULL
+  }
+
   sapply(
     X = names(pred_dist),
     FUN = function(
@@ -59,7 +68,9 @@ distplotlist <- function(
         colscheme,
         guide = guide,
         limits = limits,
-        log_scale = log_scale
+        log_scale = log_scale,
+        sqrt_scale = sqrt_scale,
+        land = land
       )
     },
     pred_dist,

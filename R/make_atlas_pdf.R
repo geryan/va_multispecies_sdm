@@ -7,7 +7,10 @@
 #'
 #' The cover carries the Vector Atlas logo, the title and, prominently, how to
 #' cite the atlas. Every later page has a footer with the logo, the same
-#' citations in small type, the link to the contents and the page number. The
+#' citations in small type, the link to the contents and the page number. In a
+#' country atlas, every page of a country's section also has the country's
+#' name in the header, top right ("Africa" in the continental section; since
+#' 2026-12-08). The
 #' logo is a PDF converted from data/vector-atlas-logo.svg
 #' (`rsvg-convert -f pdf`): xelatex can't include an SVG, and a vector PDF
 #' (6 KB) is smaller than the PNG (104 KB). It is embedded once and reused on
@@ -183,6 +186,13 @@ make_atlas_pdf <- function(
     )
 
     c(
+      # the running header. Every section starts on a fresh page (the pages
+      # before end in \clearpage), so the name is set before that page is
+      # shipped out
+      sprintf(
+        "\\renewcommand{\\areaname}{%s}",
+        name
+      ),
       sprintf(
         "\\section{%s}\\label{%s}",
         name,
@@ -383,7 +393,7 @@ make_atlas_pdf <- function(
     "\\documentclass[a4paper,11pt]{article}",
     # the footer is two lines beside the logo, so the bottom margin is deeper
     # than the others
-    "\\usepackage[margin=1.5cm,bottom=2.6cm,footskip=1.8cm]{geometry}",
+    "\\usepackage[margin=1.5cm,bottom=2.6cm,footskip=1.8cm,headheight=16pt,headsep=4mm]{geometry}",
     "\\usepackage{fontspec}",
     "\\usepackage{graphicx}",
     "\\usepackage{xcolor}",
@@ -401,6 +411,10 @@ make_atlas_pdf <- function(
     "\\pagestyle{fancy}",
     "\\fancyhf{}",
     "\\renewcommand{\\headrulewidth}{0pt}",
+    # the country (or continent) of the section, set by area_section(); empty
+    # on the contents pages and in the species atlas
+    "\\newcommand{\\areaname}{}",
+    "\\fancyhead[R]{\\large\\bfseries\\areaname}",
     # logo | citations | contents link and page number
     "\\fancyfoot[C]{%",
     "\\parbox[c]{\\textwidth}{%",
@@ -478,7 +492,41 @@ make_atlas_pdf <- function(
 
   close(con)
 
-  pdf <- tinytex::xelatex(tex)
+  # TeX's string pool (default 6,250,000 characters) fills with the page
+  # files' names and the hyperlink targets: the 55-country atlas (~4,100
+  # pages) overflowed it ("TeX capacity exceeded, sorry [pool size]"),
+  # 2026-12-09. xelatex reads the size from the environment
+  old_pool <- Sys.getenv(
+    "pool_size",
+    unset = NA
+  )
+
+  Sys.setenv(
+    pool_size = "20000000"
+  )
+
+  # compile in the build folder, so the PDF and log land there, not in the
+  # working directory (a failed run left them in the project root)
+  owd <- setwd(build)
+
+  pdf <- tryCatch(
+    tinytex::xelatex("atlas.tex"),
+    finally = {
+      setwd(owd)
+      if (is.na(old_pool)) {
+        Sys.unsetenv("pool_size")
+      } else {
+        Sys.setenv(
+          pool_size = old_pool
+        )
+      }
+    }
+  )
+
+  pdf <- file.path(
+    build,
+    basename(pdf)
+  )
 
   dir.create(
     dirname(file),

@@ -8,6 +8,34 @@ notes. The full AGENTS.md as it was before the split is in
 When a fact in `AGENTS.md` or a topic note is superseded, move a dated line
 here rather than keeping both.
 
+## Map colour rounds (2026-12-02 to 03)
+
+- Round 1 (2026-12-02, `outputs/figures/colour_schemes/20261202/`): colours
+  chosen to tell the three map types apart. Wrong aim; outputs can be deleted.
+- Round 2 (2026-12-02, `extras/colour_schemes/` scripts 01–04 and README,
+  outputs `20261202_families/`): five families scored on colour difference
+  and colour-blind views (recommended Gold and ink, then the inferno set).
+  Rejected: not a cohesive branded set. Found on the way: farver clamps
+  out-of-gamut RGB, so `cs_in_gamut()` tests sRGB itself.
+- Round 3 (2026-12-03, `extras/colour_schemes/brand/`): the Iris series,
+  chosen. First proposed with log abundance (0.001 to >=5), then square root
+  0 to >=5. Current state in `outputs.md`.
+- Wired in (2026-12-08): Iris replaced `distplot()`'s `va` (grey90 to navy),
+  `orchid` (grey97 to dark orchid) and `brick` (grey97 to firebrick), all
+  linear, and the binary maps' navy on grey90. The user set abundance back to
+  capped linear (overriding the 2026-12-03 square root); probability square
+  root. Undetected points yellow → mid grey (`#8C8C8C`); detected stay
+  cadetblue2 (orange, teal and green were tried: orange too close to the low
+  end of Iris, the others too little contrast). `run_tag` 20261014 → 20261208.
+- Country atlases 50 → 55 countries (2026-12-08; built 2026-12-09 after
+  GADM's server came back). `map_rasters` added and `country_rasters`
+  switched to the zeroed `_map` rasters (2026-12-08): before, the country
+  GeoTIFFs were not zeroed north of the Sahara.
+- 2026-12-09: the handed-out rasters and the atlas PDFs got a `vector_atlas_`
+  prefix (were `abundance.tif`, `distribution.tif`, `cv.tif`,
+  `traveltime.tif`, `species_atlas.pdf`, `country_atlas.pdf`,
+  `<ISO3>_<Country>.pdf`).
+
 ## Old names (before the 2026-10-14 overhaul)
 
 Notes and scripts in `extras/` still use these.

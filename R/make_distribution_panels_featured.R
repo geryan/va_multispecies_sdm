@@ -17,7 +17,7 @@
 #'
 #' @param pred_dist SpatRaster, one layer per species
 #' @param plot_dir directory to write to
-#' @param colscheme,guide,log_scale passed to distplotlist()
+#' @param colscheme,guide,log_scale,sqrt_scale passed to distplotlist()
 #' @param prefix names the file, as in make_distribution_panels()
 #' @param featured species to show large, left to right then top to bottom
 #' @param featured_per_row how many large maps to a row
@@ -25,15 +25,15 @@
 #' @param small_size width and height of each small map, in inches
 #' @param plots optional named list of ready-made ggplots, one per species, to
 #'   lay out instead of drawing `pred_dist` with distplotlist() -- e.g. the
-#'   binary range maps from binaryplotlist(). `colscheme`, `guide` and
-#'   `log_scale` are then ignored
+#'   binary range maps from binaryplotlist(). `colscheme`, `guide`,
+#'   `log_scale` and `sqrt_scale` are then ignored
 #' @return path of the file written
 #' @author geryan
 #' @export
 make_distribution_panels_featured <- function(
     pred_dist,
     plot_dir = "outputs/figures/distribution_plots/",
-    colscheme = "va",
+    colscheme = "iris",
     guide = c("prob", "abundance", "cv"),
     prefix = "distribution",
     featured = c(
@@ -46,6 +46,7 @@ make_distribution_panels_featured <- function(
     suffix = "featured",
     small_size = 2,
     log_scale = FALSE,
+    sqrt_scale = FALSE,
     plots = NULL
 ) {
 
@@ -75,7 +76,8 @@ make_distribution_panels_featured <- function(
       pred_dist,
       colscheme = colscheme,
       guide = guide,
-      log_scale = log_scale
+      log_scale = log_scale,
+      sqrt_scale = sqrt_scale
     )
   }
 

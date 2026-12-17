@@ -1,12 +1,13 @@
 #' Write one country's prediction and travel-time rasters
 #'
 #' Crops each layer to the country with crop_to_country() and writes it to
-#' `<outputdir>/<ISO3>/`:
+#' `<outputdir>/<ISO3>/`, each file name led by `prefix`:
 #'
-#' - abundance.tif, distribution.tif, cv.tif: one band per species, named for
-#'   the species, at the prediction resolution
-#' - traveltime.tif: travel time from research facilities, in minutes, at its
-#'   native ~1 km resolution
+#' - vector_atlas_abundance.tif, vector_atlas_distribution.tif,
+#'   vector_atlas_cv.tif: one band per species, named for the species, at the
+#'   prediction resolution
+#' - vector_atlas_traveltime.tif: travel time from research facilities, in
+#'   minutes, at its native ~1 km resolution
 #'
 #' Countries outside the prediction grid still get files, all NA, so every
 #' country has the same four.
@@ -16,6 +17,7 @@
 #' @param abundance,distribution,cv SpatRaster, one layer per species
 #' @param traveltime SpatRaster, travel time in minutes
 #' @param outputdir root directory; one subdirectory per country
+#' @param prefix put before every file name (the user's request, 2026-12-09)
 #' @return the four file paths
 #' @author geryan
 #' @export
@@ -26,7 +28,8 @@ write_country_rasters <- function(
     distribution,
     cv,
     traveltime,
-    outputdir = "outputs/rasters/countries"
+    outputdir = "outputs/rasters/countries",
+    prefix = "vector_atlas_"
 ){
 
   v <- boundaries[boundaries$GID_0 == iso3]
@@ -62,7 +65,11 @@ write_country_rasters <- function(
 
   files <- file.path(
     dir,
-    paste0(names(layers), ".tif")
+    paste0(
+      prefix,
+      names(layers),
+      ".tif"
+    )
   )
 
   for (i in seq_along(layers)) {
